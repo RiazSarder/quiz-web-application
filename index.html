@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gemini Quiz Generator — AI Powered Quiz Builder</title>
+  <meta name="description" content="Generate personalized, rich interactive quizzes on any topic using Google's Gemini AI. Validate your knowledge, track progress, and learn through explanations.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Floating Alerts -->
+  <div id="alertContainer" class="alert-container"></div>
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <i data-lucide="brain-circuit"></i>
+      <span>GeminiQuiz</span>
+    </div>
+    <div class="header-actions">
+      <button id="navKeyBtn" class="btn-secondary-sm hidden" title="Change or update API Key">
+        <i data-lucide="key-round"></i>
+        <span>API Key</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main>
+    
+    <!-- 1. API Setup Screen -->
+    <section id="apiScreen" class="card auth-card">
+      <h1 class="auth-title">Welcome to GeminiQuiz</h1>
+      <p class="auth-subtitle">To get started, enter your Google Gemini API Key. Your key is stored strictly on your local browser and is never sent to any external server.</p>
+      
+      <div class="form-group">
+        <label for="apiKeyInput" class="form-label">Gemini API Key</label>
+        <div class="input-container">
+          <i data-lucide="key" class="prefix-icon"></i>
+          <input type="password" id="apiKeyInput" class="form-input form-input-suffix" placeholder="AIzaSy...">
+          <i data-lucide="eye" id="toggleApiKey" class="suffix-icon" title="Toggle visibility"></i>
+        </div>
+        <div class="form-hint">
+          <i data-lucide="info" style="width: 12px; height: 12px;"></i>
+          <span>Don't have a key? Get one for free from the <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.</span>
+        </div>
+      </div>
+
+      <button id="validateKeyBtn" class="btn-primary">
+        <span>Proceed</span>
+        <i data-lucide="arrow-right"></i>
+      </button>
+    </section>
+
+    <!-- 2. Quiz Configuration Screen -->
+    <section id="configScreen" class="card hidden">
+      <h2 class="setup-title">Configure Your Quiz</h2>
+      
+      <!-- Topic Input -->
+      <div class="form-group">
+        <label for="topicInput" class="form-label">Topic or Subject</label>
+        <div class="input-container">
+          <i data-lucide="search" class="prefix-icon"></i>
+          <input type="text" id="topicInput" class="form-input" placeholder="e.g. JavaScript Closures, European History, Quantum Mechanics...">
+        </div>
+        <div class="quick-topics">
+          <button class="tag-btn" data-topic="JavaScript Basics">JS Basics</button>
+          <button class="tag-btn" data-topic="World History">World History</button>
+          <button class="tag-btn" data-topic="Astronomy & Space">Astronomy</button>
+          <button class="tag-btn" data-topic="Pop Culture & Cinema">Pop Culture</button>
+          <button class="tag-btn" data-topic="General Knowledge">General Knowledge</button>
+        </div>
+      </div>
+
+      <!-- Settings Grid -->
+      <div class="options-grid">
+        <!-- Difficulty -->
+        <div class="form-group">
+          <label for="difficultySelect" class="form-label">Difficulty</label>
+          <div class="select-wrapper">
+            <select id="difficultySelect">
+              <option value="easy">Easy</option>
+              <option value="medium" selected>Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Number of questions -->
+        <div class="form-group">
+          <label for="questionsCount" class="form-label">Number of Questions</label>
+          <div class="select-wrapper">
+            <select id="questionsCount">
+              <option value="5" selected>5 Questions</option>
+              <option value="10">10 Questions</option>
+              <option value="15">15 Questions</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz Tone / Style -->
+      <div class="form-group" style="margin-bottom: 2rem;">
+        <label for="toneSelect" class="form-label">Quiz Style & Tone</label>
+        <div class="select-wrapper">
+          <select id="toneSelect">
+            <option value="standard" selected>Standard (Educational & Informative)</option>
+            <option value="fun">Fun & Engaging (Witty explanations)</option>
+            <option value="tricky">Tricky (Includes clever traps & technical detail)</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="generateQuizBtn" class="btn-primary">
+        <i data-lucide="sparkles"></i>
+        <span>Generate AI Quiz</span>
+      </button>
+    </section>
+
+    <!-- 3. Loading Screen -->
+    <section id="loadingScreen" class="card hidden">
+      <div class="loading-container">
+        <div class="spinner-ring"></div>
+        <h3 id="loadingTitle" class="loading-title">Generating Quiz</h3>
+        <p id="loadingSubtitle" class="loading-subtitle">Initializing connection to Gemini...</p>
+      </div>
+    </section>
+
+    <!-- 4. Quiz Play Screen -->
+    <section id="playScreen" class="card hidden">
+      <div class="quiz-header">
+        <div class="quiz-meta">
+          <i data-lucide="award" style="color: var(--primary);"></i>
+          <span id="questionCounter">Question 1 of 5</span>
+        </div>
+        <div class="timer-box">
+          <i data-lucide="timer"></i>
+          <span id="timerLabel">00:00</span>
+        </div>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="progress-container">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+
+      <!-- Question Text -->
+      <h3 id="questionText" class="question-text">Loading question content...</h3>
+
+      <!-- Answer options -->
+      <div id="answersList" class="answers-list">
+        <!-- JS will render option buttons here -->
+      </div>
+
+      <!-- Answer Feedback Panel -->
+      <div id="feedbackPanel" class="feedback-panel hidden">
+        <h4 id="feedbackTitle" class="feedback-title">
+          <i id="feedbackIcon"></i>
+          <span id="feedbackHeadline">Correct!</span>
+        </h4>
+        <p id="feedbackText" class="feedback-text">Explanation content goes here.</p>
+      </div>
+
+      <!-- Submit / Action Button -->
+      <button id="nextQuestionBtn" class="btn-primary" disabled>
+        <span>Next Question</span>
+        <i data-lucide="arrow-right"></i>
+      </button>
+    </section>
+
+    <!-- 5. Results Screen -->
+    <section id="resultsScreen" class="card hidden">
+      <div class="results-container">
+        <h2 class="results-title">Quiz Completed!</h2>
+        <div id="resultsBadge" class="badge-tag">
+          <i data-lucide="trophy"></i>
+          <span id="badgeText">Scholar</span>
+        </div>
+
+        <!-- Score circular progress -->
+        <div class="score-circle-wrapper">
+          <svg class="score-circle-svg" viewBox="0 0 180 180">
+            <defs>
+              <linearGradient id="score-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#8b5cf6" />
+                <stop offset="100%" stop-color="#d946ef" />
+              </linearGradient>
+            </defs>
+            <circle class="score-circle-bg" cx="90" cy="90" r="80" />
+            <circle id="scoreCircleFill" class="score-circle-fill" cx="90" cy="90" r="80" />
+          </svg>
+          <div class="score-text-overlay">
+            <span id="scoreValue" class="score-value">0</span>
+            <span id="scoreTotal" class="score-total">out of 5</span>
+          </div>
+        </div>
+
+        <!-- Stats row -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">
+              <i data-lucide="timer"></i>
+            </div>
+            <div>
+              <div id="statTime" class="stat-value">0m 45s</div>
+              <div class="stat-label">Total Time</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">
+              <i data-lucide="target"></i>
+            </div>
+            <div>
+              <div id="statAccuracy" class="stat-value">80%</div>
+              <div class="stat-label">Accuracy</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Row -->
+        <div class="actions-row">
+          <button id="retryQuizBtn" class="btn-secondary">
+            <i data-lucide="rotate-ccw"></i>
+            <span>Retry Quiz</span>
+          </button>
+          <button id="newQuizBtn" class="btn-primary">
+            <i data-lucide="plus-circle"></i>
+            <span>New Quiz</span>
+          </button>
+        </div>
+
+        <!-- Detailed Review Section -->
+        <div class="review-section">
+          <h3 class="review-title">
+            <i data-lucide="search-code" style="color: var(--primary);"></i>
+            <span>Detailed Review</span>
+          </h3>
+          <div id="reviewList" class="review-list">
+            <!-- Review items injected here -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>Powered by Google Gemini AI &bull; Secure Client-Side Execution</p>
+  </footer>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Main Script -->
+  <script src="app.js"></script>
+</body>
+</html>
